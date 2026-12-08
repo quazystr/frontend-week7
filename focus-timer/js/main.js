@@ -12,7 +12,10 @@ const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const storage = createStorage();
 const settings = createSettings({ storage });
 const tasks = createTasks({ storage });
-const history = createHistory({ storage });
+const history = createHistory({
+  storage,
+  onChange: renderHistory,
+});
 
 // ==========================================
 // РЕАЛЬНЫЙ ИНТЕРФЕЙС
@@ -195,10 +198,7 @@ function renderHistory() {
 
 historyClearBtn.addEventListener("click", () => {
   history.clear();
-  renderHistory();
 });
-
-history.onChange = renderHistory;
 
 // --- Контроллер ---
 const realController = createController({
