@@ -39,7 +39,9 @@ export function createController(options) {
       elements;
 
     if (statusEl) statusEl.textContent = status;
-    if (startBtn) startBtn.disabled = status === "running";
+    if (startBtn) {
+      startBtn.disabled = status === "running" || status === "done";
+    }
     if (pauseBtn) pauseBtn.disabled = status !== "running";
     if (resetBtn) resetBtn.disabled = status === "idle";
   }
@@ -58,7 +60,7 @@ export function createController(options) {
 
     // Обновляем <time> для семантики (не озвучивается, т.к. visually-hidden)
     if (timeEl) {
-      const totalSeconds = Math.floor(remainingMs / 1000);
+      const totalSeconds = Math.ceil(remainingMs / 1000);
       const minutes = Math.floor(totalSeconds / 60);
       const seconds = totalSeconds % 60;
       timeEl.setAttribute("datetime", `PT${minutes}M${seconds}S`);
@@ -83,14 +85,14 @@ export function createController(options) {
   }
 
   function formatTime(ms) {
-    const totalSeconds = Math.floor(ms / 1000);
+    const totalSeconds = Math.ceil(ms / 1000);
     const minutes = Math.floor(totalSeconds / 60);
     const seconds = totalSeconds % 60;
     return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
   }
 
   function onHandleStart() {
-    if (status === "running") return;
+    if (status === "running" || status === "done") return;
 
     if (!timer) {
       timer = createTimer({
