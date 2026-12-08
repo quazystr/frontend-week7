@@ -185,6 +185,11 @@ export function createController(options) {
     getStatus: () => status,
     isInitialized: () => isInitialized,
     getMode: () => mode,
+    refreshDuration() {
+      if (status !== "idle") return;
+
+      handleTick(getCurrentDurationMs());
+    },
 
     _simulateFinish() {
       handleFinish();

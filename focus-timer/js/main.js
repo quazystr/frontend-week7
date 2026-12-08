@@ -62,6 +62,7 @@ function handleSettingInput(input, setter) {
     input.classList.remove("settings__input_invalid");
     showError(null);
     settings.clearError();
+    realController.refreshDuration();
   } else {
     input.classList.add("settings__input_invalid");
     showError(settings.getError());
