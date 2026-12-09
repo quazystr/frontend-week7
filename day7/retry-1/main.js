@@ -1,3 +1,5 @@
+import { createChecks } from "../../checks.js";
+
 /**
  * Retry-1: debounce с нуля.
  * Задача: поле ввода, лог появляется только после 400 мс тишины.
@@ -57,6 +59,7 @@ input.addEventListener("input", (e) => {
 });
 
 // --- Тесты ---
+const checks = createChecks(2);
 let calls = 0;
 const testFn = createDebounce(() => {
   calls += 1;
@@ -65,7 +68,7 @@ testFn();
 testFn();
 testFn();
 setTimeout(() => {
-  console.assert(
+  checks.assert(
     calls === 1,
     `debounce: 3 вызова = 1 срабатывание, получено ${calls}`,
   );
@@ -73,7 +76,7 @@ setTimeout(() => {
   testFn();
   testFn.cancel();
   setTimeout(() => {
-    console.assert(calls === 1, `после cancel() срабатываний не прибавилось`);
-    console.log("✅ retry-1: debounce пройден");
+    checks.assert(calls === 1, `после cancel() срабатываний не прибавилось`);
+    if (checks.passed) console.log("✅ retry-1: debounce пройден");
   }, 100);
 }, 100);

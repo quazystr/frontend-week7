@@ -56,7 +56,7 @@ cancelBtn.addEventListener("click", () => {
 // АВТОМАТИЧЕСКИЕ ПРОВЕРКИ
 // ==========================================
 
-const checks = createChecks();
+const checks = createChecks(4);
 
 // Проверка 1: cancel() существует
 checks.assert(

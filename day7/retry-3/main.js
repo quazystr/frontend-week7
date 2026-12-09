@@ -1,3 +1,5 @@
+import { createChecks } from "../../checks.js";
+
 /**
  * Retry-3: контроллер с AbortController с нуля.
  * Задача: init() вешает обработчики, destroy() снимает их все.
@@ -64,6 +66,7 @@ function createController({ elements }) {
 }
 
 // --- Тесты ---
+const checks = createChecks(9);
 const startBtn = document.createElement("button");
 const resetBtn = document.createElement("button");
 const display = document.createElement("div");
@@ -72,28 +75,28 @@ const ctrl = createController({
   elements: { startBtn, resetBtn, display },
 });
 
-console.assert(ctrl.init() === true, "первый init = true");
-console.assert(ctrl.init() === false, "повторный init = false");
+checks.assert(ctrl.init() === true, "первый init = true");
+checks.assert(ctrl.init() === false, "повторный init = false");
 
 startBtn.click();
 startBtn.click();
 startBtn.click();
-console.assert(ctrl.getCount() === 3, "после 3 кликов count=3");
+checks.assert(ctrl.getCount() === 3, "после 3 кликов count=3");
 
 resetBtn.click();
-console.assert(ctrl.getCount() === 0, "после reset count=0");
+checks.assert(ctrl.getCount() === 0, "после reset count=0");
 
-console.assert(ctrl.destroy() === true, "первый destroy = true");
-console.assert(ctrl.destroy() === false, "повторный destroy = false");
+checks.assert(ctrl.destroy() === true, "первый destroy = true");
+checks.assert(ctrl.destroy() === false, "повторный destroy = false");
 
 startBtn.click();
 startBtn.click();
-console.assert(ctrl.getCount() === 0, "после destroy клики не работают");
+checks.assert(ctrl.getCount() === 0, "после destroy клики не работают");
 
-console.assert(ctrl.init() === true, "после destroy можно снова init");
+checks.assert(ctrl.init() === true, "после destroy можно снова init");
 startBtn.click();
-console.assert(ctrl.getCount() === 1, "после повторного init работает");
+checks.assert(ctrl.getCount() === 1, "после повторного init работает");
 
 ctrl.destroy();
 
-console.log("✅ retry-3: контроллер с AbortController пройден");
+if (checks.passed) console.log("✅ retry-3: контроллер с AbortController пройден");

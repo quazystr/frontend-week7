@@ -1,3 +1,5 @@
+import { createChecks } from "../../checks.js";
+
 /**
  * Retry-2: createTimer с runId с нуля.
  * Задача: таймер с защитой от старых callback.
@@ -81,6 +83,7 @@ function createTimer({ durationMs, onTick, onFinish }) {
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function runTests() {
+  const checks = createChecks(5);
   let ticks = 0;
   let finishedCount = 0;
 
@@ -96,12 +99,12 @@ async function runTests() {
 
   // Тест 1: базовая работа
   timer.start();
-  console.assert(
+  checks.assert(
     timer.getSnapshot().running === true,
     "после start running=true",
   );
   await delay(700);
-  console.assert(
+  checks.assert(
     finishedCount === 1,
     `onFinish вызван 1 раз, получено ${finishedCount}`,
   );
@@ -112,10 +115,10 @@ async function runTests() {
   const oldRunId = timer.getSnapshot().runId;
   timer.reset();
   const newRunId = timer.getSnapshot().runId;
-  console.assert(newRunId === oldRunId + 1, "reset инкрементирует runId");
+  checks.assert(newRunId === oldRunId + 1, "reset инкрементирует runId");
 
   await delay(600);
-  console.assert(
+  checks.assert(
     finishedCount === 1,
     "старый callback не вызвал onFinish повторно",
   );
@@ -127,12 +130,12 @@ async function runTests() {
   timer.pause();
   const paused = timer.getSnapshot().remainingMs;
   await delay(500);
-  console.assert(
+  checks.assert(
     timer.getSnapshot().remainingMs === paused,
     "в паузе время не меняется",
   );
 
-  console.log("✅ retry-2: createTimer с runId пройден");
+  if (checks.passed) console.log("✅ retry-2: createTimer с runId пройден");
 }
 
 runTests();
