@@ -112,8 +112,8 @@ export function createController(options) {
 
   function onHandlePause() {
     if (status !== "running") return;
-    setStatus("paused");
-    if (timer) timer.pause();
+    timer.pause();
+    if (status === "running") setStatus("paused");
   }
 
   function resetTimer() {
@@ -184,8 +184,8 @@ export function createController(options) {
         abortController = null;
       }
 
+      setStatus("idle");
       isInitialized = false;
-      status = "idle";
       return true;
     },
 

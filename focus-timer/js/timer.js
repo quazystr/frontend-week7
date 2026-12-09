@@ -16,6 +16,14 @@ export function createTimer(options) {
   let isRunning = false;
   let hasFinished = false; // Гарантия однократного вызова onFinish
 
+  function finish() {
+    isRunning = false;
+    timeoutId = null;
+    if (hasFinished) return;
+    hasFinished = true;
+    if (onFinish) onFinish();
+  }
+
   function tick(currentRunId) {
     // 1. Защита от устаревшего цикла
     if (currentRunId !== runId) return;
@@ -30,12 +38,7 @@ export function createTimer(options) {
 
     // 5. Завершение
     if (remainingMs <= 0) {
-      isRunning = false;
-      timeoutId = null;
-      if (!hasFinished) {
-        hasFinished = true;
-        if (onFinish) onFinish();
-      }
+      finish();
       return;
     }
 
@@ -59,12 +62,17 @@ export function createTimer(options) {
     pause() {
       if (!isRunning) return;
 
-      isRunning = false;
       if (timeoutId !== null) {
         clearTimeout(timeoutId);
         timeoutId = null;
       }
       remainingMs = Math.max(0, deadline - Date.now());
+      if (remainingMs === 0) {
+        onTick(0);
+        finish();
+        return;
+      }
+      isRunning = false;
     },
 
     reset() {
