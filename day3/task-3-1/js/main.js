@@ -1,3 +1,7 @@
+import { createChecks } from "../../../checks.js";
+
+const checks = createChecks();
+
 /**
  * Модуль main.js
  * Демонстрация 4 форм вызова функции и поведения this.
@@ -19,28 +23,18 @@ const player = {
 console.log("=== 1. Вызов как метод объекта ===");
 // Прогноз: this === player (неявная привязка, объект слева от точки)
 const result1 = player.printInfo();
-console.assert(result1 === player, "1. Ошибка: this должен быть равен player");
+checks.assert(result1 === player, "1. Ошибка: this должен быть равен player");
 
 console.log("\n=== 2. Отдельный вызов функции (потеря контекста) ===");
 const detached = player.printInfo;
 // Прогноз: this === undefined (потеря контекста, строгий режим модуля)
-try {
-  const result2 = detached();
-  console.assert(
-    result2 === undefined,
-    "2. Ошибка: this должен быть undefined",
-  );
-} catch (error) {
-  console.log(
-    "Поймана ошибка (ожидаемо в строгом режиме при обращении к this):",
-    error.message,
-  );
-}
+const result2 = detached();
+checks.assert(result2 === undefined, "2. Ошибка: this должен быть undefined");
 
 console.log("\n=== 3. Вызов через call ===");
 // Прогноз: this === player (явная привязка, передаем объект первым аргументом)
 const result3 = detached.call(player);
-console.assert(
+checks.assert(
   result3 === player,
   "3. Ошибка: call должен установить this в player",
 );
@@ -49,9 +43,11 @@ console.log("\n=== 4. Вызов через bind ===");
 // Прогноз: this === player (жесткая привязка, создается новая функция)
 const boundPrint = detached.bind(player);
 const result4 = boundPrint();
-console.assert(
+checks.assert(
   result4 === player,
   "4. Ошибка: bind должен навсегда установить this в player",
 );
 
-console.log("\n=== Все проверки console.assert пройдены ===");
+if (checks.passed) {
+  console.log("\n=== Все проверки console.assert пройдены ===");
+}

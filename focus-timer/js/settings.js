@@ -114,6 +114,7 @@ export function createSettings(options = {}) {
     reset() {
       debouncedSave.cancel();
       // Перечитываем из localStorage — это и есть "сохранённое" состояние
+      current = { ...defaults };
       try {
         const raw = storage.getItem(key);
         if (raw) {
@@ -124,11 +125,9 @@ export function createSettings(options = {}) {
               breakMinutes: parsed.breakMinutes,
             };
           }
-        } else {
-          current = { ...defaults };
         }
       } catch (e) {
-        current = { ...defaults };
+        // Если сохранённые данные повреждены, остаются настройки по умолчанию.
       }
       lastError = null;
       if (onChange) onChange(current);

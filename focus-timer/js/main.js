@@ -1,3 +1,5 @@
+import { createChecks } from "../../checks.js";
+
 import { createController } from "./controller.js";
 import { createSettings } from "./settings.js";
 import { createStorage } from "./storage.js";
@@ -27,6 +29,8 @@ const realElements = {
   displayEl: document.getElementById("display"),
   statusEl: document.getElementById("status"),
   timeEl: document.getElementById("display-time"),
+  modeEl: document.getElementById("mode"),
+  modeBtn: document.getElementById("mode-btn"),
 };
 
 const announcer = document.getElementById("announcer");
@@ -41,8 +45,15 @@ const historyCount = document.getElementById("history-count");
 const historyClearBtn = document.getElementById("history-clear-btn");
 
 // --- Настройки ---
-focusInput.value = String(settings.getFocusMinutes());
-breakInput.value = String(settings.getBreakMinutes());
+function renderSettings() {
+  focusInput.value = String(settings.getFocusMinutes());
+  breakInput.value = String(settings.getBreakMinutes());
+  focusInput.classList.remove("settings__input_invalid");
+  breakInput.classList.remove("settings__input_invalid");
+  showError(null);
+}
+
+renderSettings();
 
 function showError(message) {
   if (message) {
@@ -208,6 +219,7 @@ const realController = createController({
   tasks,
   history,
   announcer,
+  onSettingsReset: renderSettings,
 });
 realController.init();
 
@@ -233,6 +245,7 @@ document.addEventListener("visibilitychange", () => {
 // АВТОМАТИЧЕСКИЕ ТЕСТЫ
 // ==========================================
 async function runTests() {
+  const checks = createChecks();
   console.log("\n=== Тесты Task 6.5: Задача и история ===");
 
   // In-memory storage для изоляции
@@ -265,21 +278,21 @@ async function runTests() {
 
   const task1 = t1.add("Первая задача");
   const task2 = t1.add("Вторая задача");
-  console.assert(task1 !== null && task2 !== null, "Задачи добавлены");
-  console.assert(t1.getAll().length === 2, "Две задачи в списке");
-  console.assert(t1.getById(task1.id) === task1, "getById работает");
+  checks.assert(task1 !== null && task2 !== null, "Задачи добавлены");
+  checks.assert(t1.getAll().length === 2, "Две задачи в списке");
+  checks.assert(t1.getById(task1.id) === task1, "getById работает");
 
   t1.remove(task1.id);
-  console.assert(t1.getAll().length === 1, "После удаления одна задача");
-  console.assert(
+  checks.assert(t1.getAll().length === 1, "После удаления одна задача");
+  checks.assert(
     t1.getById(task1.id) === null,
     "Удалённая задача не находится",
   );
 
   // Пустой title не добавляется
   const emptyTask = t1.add("   ");
-  console.assert(emptyTask === null, "Пустой title не добавляется");
-  console.assert(t1.getAll().length === 1, "Список не изменился");
+  checks.assert(emptyTask === null, "Пустой title не добавляется");
+  checks.assert(t1.getAll().length === 1, "Список не изменился");
 
   // ==========================================
   // ТЕСТ 2: Выбор задачи
@@ -289,14 +302,14 @@ async function runTests() {
   const ta = t2.add("A");
   const tb = t2.add("B");
 
-  console.assert(t2.getSelectedId() === null, "Изначально ничего не выбрано");
-  console.assert(t2.select(ta.id) === true, "select возвращает true");
-  console.assert(t2.getSelectedId() === ta.id, "Выбрана задача A");
-  console.assert(t2.select(tb.id) === true, "Переключение на B");
-  console.assert(t2.getSelectedId() === tb.id, "Выбрана задача B");
-  console.assert(t2.select(null) === true, "Снятие выбора");
-  console.assert(t2.getSelectedId() === null, "После select(null) выбор снят");
-  console.assert(
+  checks.assert(t2.getSelectedId() === null, "Изначально ничего не выбрано");
+  checks.assert(t2.select(ta.id) === true, "select возвращает true");
+  checks.assert(t2.getSelectedId() === ta.id, "Выбрана задача A");
+  checks.assert(t2.select(tb.id) === true, "Переключение на B");
+  checks.assert(t2.getSelectedId() === tb.id, "Выбрана задача B");
+  checks.assert(t2.select(null) === true, "Снятие выбора");
+  checks.assert(t2.getSelectedId() === null, "После select(null) выбор снят");
+  checks.assert(
     t2.select("несуществующий-id") === false,
     "select несуществующей задачи = false",
   );
@@ -304,7 +317,7 @@ async function runTests() {
   // Удаление выбранной задачи снимает выбор
   t2.select(ta.id);
   t2.remove(ta.id);
-  console.assert(
+  checks.assert(
     t2.getSelectedId() === null,
     "Удаление выбранной задачи снимает выбор",
   );
@@ -315,17 +328,17 @@ async function runTests() {
   memoryStorage.clear();
   const t3 = createTasks({ storage: testStorage });
   t3.add("Тестовая");
-  console.assert(
+  checks.assert(
     memoryStorage.getItem("focus-timer:tasks") === null,
     "Сразу после add storage пуст (debounce)",
   );
   await t3._waitDebounce();
   const savedTasks = JSON.parse(memoryStorage.getItem("focus-timer:tasks"));
-  console.assert(
+  checks.assert(
     savedTasks.tasks.length === 1,
     "После debounce задача сохранена",
   );
-  console.assert(
+  checks.assert(
     savedTasks.tasks[0].title === "Тестовая",
     "Title сохранён корректно",
   );
@@ -341,9 +354,9 @@ async function runTests() {
     finishedAt: Date.now(),
     durationMs: 25 * 60 * 1000,
   };
-  console.assert(h1.add(entry) === true, "add возвращает true");
-  console.assert(h1.getCount() === 1, "Одна запись");
-  console.assert(h1.getAll()[0].id === "session-1", "Запись корректная");
+  checks.assert(h1.add(entry) === true, "add возвращает true");
+  checks.assert(h1.getCount() === 1, "Одна запись");
+  checks.assert(h1.getAll()[0].id === "session-1", "Запись корректная");
 
   // ==========================================
   // ТЕСТ 5: Лимит 50 записей
@@ -358,17 +371,17 @@ async function runTests() {
       durationMs: 1000,
     });
   }
-  console.assert(
+  checks.assert(
     h2.getCount() === 50,
     `Лимит 50 записей, получено ${h2.getCount()}`,
   );
   // Самые свежие — в начале
-  console.assert(h2.getAll()[0].id === "session-59", "Свежая запись первая");
+  checks.assert(h2.getAll()[0].id === "session-59", "Свежая запись первая");
   // Старые (0-9) должны быть вытеснены
   const ids = h2.getAll().map((e) => e.id);
-  console.assert(!ids.includes("session-0"), "session-0 вытеснен");
-  console.assert(!ids.includes("session-9"), "session-9 вытеснен");
-  console.assert(ids.includes("session-10"), "session-10 остался");
+  checks.assert(!ids.includes("session-0"), "session-0 вытеснен");
+  checks.assert(!ids.includes("session-9"), "session-9 вытеснен");
+  checks.assert(ids.includes("session-10"), "session-10 остался");
 
   // ==========================================
   // ТЕСТ 6: Валидация при чтении + сортировка по свежести
@@ -405,19 +418,19 @@ async function runTests() {
   h3._writeRaw(corrupted);
   h3._reload(); // перечитываем из storage с валидацией и сортировкой
   const validEntries = h3.getAll();
-  console.assert(
+  checks.assert(
     validEntries.length === 3,
     `Валидных записей: 3, получено ${validEntries.length}`,
   );
-  console.assert(
+  checks.assert(
     validEntries[0].id === "good-3",
     `Первая — good-3 (самый свежий finishedAt), получено ${validEntries[0]?.id}`,
   );
-  console.assert(
+  checks.assert(
     validEntries[1].id === "good-2",
     `Вторая — good-2, получено ${validEntries[1]?.id}`,
   );
-  console.assert(
+  checks.assert(
     validEntries[2].id === "good-1",
     `Третья — good-1, получено ${validEntries[2]?.id}`,
   );
@@ -430,14 +443,13 @@ async function runTests() {
   const intTasks = createTasks({ storage: testStorage });
   const intHistory = createHistory({ storage: testStorage });
 
-  const mockBtn = document.createElement("button");
   const mockDisplay = document.createElement("div");
   const mockStatus = document.createElement("div");
   const intController = createController({
     elements: {
-      startBtn: mockBtn,
-      pauseBtn: mockBtn,
-      resetBtn: mockBtn,
+      startBtn: document.createElement("button"),
+      pauseBtn: document.createElement("button"),
+      resetBtn: document.createElement("button"),
       displayEl: mockDisplay,
       statusEl: mockStatus,
     },
@@ -451,34 +463,41 @@ async function runTests() {
   const intTask = intTasks.add("Тестовая задача");
   intTasks.select(intTask.id);
 
-  // Имитируем завершение сессии
+  // Настройка меняется, пока идёт сессия со старой длительностью.
+  const startedDurationMs = intSettings.getFocusMs();
+  intController.simulateClick("start");
+  intSettings.setFocusMinutes(10);
+  intController.simulateClick("pause");
+  intController.simulateClick("start");
   intController._simulateFinish();
 
   const historyEntries = intHistory.getAll();
-  console.assert(
+  checks.assert(
     historyEntries.length === 1,
     `После завершения сессии в истории 1 запись, получено ${historyEntries.length}`,
   );
-  console.assert(
+  checks.assert(
     historyEntries[0].taskId === intTask.id,
     "taskId совпадает с выбранной задачей",
   );
-  console.assert(
-    historyEntries[0].durationMs === intSettings.getFocusMs(),
-    "durationMs совпадает с настройками фокуса",
+  checks.assert(
+    historyEntries[0].durationMs === startedDurationMs,
+    "История хранит длительность запущенного фокуса после правки настроек и паузы",
   );
-  console.assert(
+  checks.assert(
     typeof historyEntries[0].finishedAt === "number",
     "finishedAt — число",
   );
-  console.assert(typeof historyEntries[0].id === "string", "id — строка");
+  checks.assert(typeof historyEntries[0].id === "string", "id — строка");
 
   // Завершаем ещё одну сессию без выбранной задачи
+  intController.simulateClick("reset");
   intTasks.select(null);
+  intController.simulateClick("start");
   intController._simulateFinish();
   const entries2 = intHistory.getAll();
-  console.assert(entries2.length === 2, "Вторая сессия добавлена");
-  console.assert(
+  checks.assert(entries2.length === 2, "Вторая сессия добавлена");
+  checks.assert(
     entries2[0].taskId === null,
     "taskId = null, если задача не выбрана",
   );
@@ -491,16 +510,18 @@ async function runTests() {
   memoryStorage.clear();
   memoryStorage.setItem("focus-timer:tasks", "{broken json");
   const tBad = createTasks({ storage: testStorage });
-  console.assert(
+  checks.assert(
     tBad.getAll().length === 0,
     "Повреждённый JSON — пустой список задач",
   );
-  console.assert(
+  checks.assert(
     tBad.getSelectedId() === null,
     "Повреждённый JSON — нет выбранной задачи",
   );
 
-  console.log("✅ Все тесты Task 6.5 пройдены!");
+  if (checks.passed) {
+    console.log("✅ Все тесты Task 6.5 пройдены!");
+  }
 }
 
 runTests();

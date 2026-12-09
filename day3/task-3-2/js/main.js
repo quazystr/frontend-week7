@@ -1,3 +1,7 @@
+import { createChecks } from "../../../checks.js";
+
+const checks = createChecks();
+
 /**
  * Модуль main.js
  * Демонстрация call, apply, bind и невозможности повторного bind.
@@ -24,9 +28,9 @@ console.log(resCall1);
 console.log(resCall2);
 console.log(resCall3);
 
-console.assert(resCall1 === "Привет, Алиса !", "call не сработал для user1");
-console.assert(resCall2 === "Здравствуй, Боб .", "call не сработал для user2");
-console.assert(
+checks.assert(resCall1 === "Привет, Алиса !", "call не сработал для user1");
+checks.assert(resCall2 === "Здравствуй, Боб .", "call не сработал для user2");
+checks.assert(
   resCall3 === "Добрый день, Чарли ...",
   "call не сработал для user3",
 );
@@ -37,7 +41,7 @@ const argsArray = ["Салют,", "из apply!"];
 const resApply = formatMessage.apply(user2, argsArray);
 
 console.log(resApply);
-console.assert(
+checks.assert(
   resApply === "Салют, Боб из apply!",
   "apply не сработал корректно",
 );
@@ -48,7 +52,7 @@ const greetCharlie = formatMessage.bind(user3, "Рад видеть,", "рад �
 const resBind = greetCharlie();
 
 console.log(resBind);
-console.assert(
+checks.assert(
   resBind === "Рад видеть, Чарли рад видеть!",
   "bind не сработал корректно",
 );
@@ -60,9 +64,11 @@ const resDoubleBind = doubleBound();
 
 console.log("Результат двойного bind:", resDoubleBind);
 // Ожидаем, что 'Самозванец' НЕ появится, потому что первый bind победил
-console.assert(
+checks.assert(
   resDoubleBind === "Рад видеть, Чарли рад видеть!",
   "Повторный bind не должен менять уже привязанный контекст!",
 );
 
-console.log("\n=== Все проверки console.assert пройдены ===");
+if (checks.passed) {
+  console.log("\n=== Все проверки console.assert пройдены ===");
+}

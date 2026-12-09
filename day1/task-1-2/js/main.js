@@ -1,28 +1,34 @@
+const order = [];
+
+function log(step, message) {
+  order.push(step);
+  console.log(step, message);
+}
+
 async function first() {
-  console.log("2 first: ДО await");
+  log(2, "first: ДО await");
   await Promise.resolve();
-  console.log("6 first: ПОСЛЕ await");
+  log(6, "first: ПОСЛЕ await");
 }
 
 async function second() {
-  console.log("3 second: ДО await");
+  log(3, "second: ДО await");
   Promise.resolve();
-  console.log("4 second: СРАЗУ после (await больше нет)");
+  log(4, "second: СРАЗУ после (await больше нет)");
 }
 
-console.log("1 Старт скрипта");
+log(1, "Старт скрипта");
 
 first();
 second();
 
 Promise.resolve().then(() => {
-  console.log("7 Promise.then");
+  log(7, "Promise.then");
 });
 
 setTimeout(() => {
-  console.log("8 setTimeout");
+  log(8, "setTimeout");
+  console.assert(order.join("") === "12345678", "Без await шаг 4 выполняется до конца синхронного кода");
 }, 0);
 
-console.log("5 Конец синхронного кода");
-
-console.assert(true, "Вариант без await выполнен.");
+log(5, "Конец синхронного кода");

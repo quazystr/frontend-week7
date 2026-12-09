@@ -66,11 +66,7 @@ const timerController = {
     this.deadline = Date.now() + 20000; // 20 секунд от сейчас
     deadlineDisplay.textContent = "20";
     this.deadlineTimerId = setInterval(() => {
-      const remaining = Math.max(
-        0,
-        Math.ceil((this.deadline - Date.now()) / 1000),
-      );
-      deadlineDisplay.textContent = String(remaining);
+      const remaining = this.updateDeadlineDisplay();
 
       if (remaining <= 0) {
         this.stopDeadline();
@@ -91,14 +87,37 @@ const timerController = {
     }, 100);
   },
 
+  updateDeadlineDisplay() {
+    const remaining = Math.max(0, Math.ceil((this.deadline - Date.now()) / 1000));
+    deadlineDisplay.textContent = String(remaining);
+    return remaining;
+  },
+
   // Блокировка потока на 2500 мс
   blockThread() {
     log("🔒 Блокировка потока на 2500 мс...", "error");
+    const intervalBeforeBlock = Number(intervalDisplay.textContent);
     const startBlock = Date.now();
     while (Date.now() - startBlock < 2500) {
       // Busy loop — блокирует поток
     }
     log("🔓 Блокировка завершена", "error");
+    const intervalAfterBlock = Number(intervalDisplay.textContent);
+    const timeBeforeUpdate = Date.now();
+    this.updateDeadlineDisplay();
+    const timeAfterUpdate = Date.now();
+    const deadlineAfterBlock = Number(deadlineDisplay.textContent);
+    const minRemaining = Math.max(0, Math.ceil((this.deadline - timeAfterUpdate) / 1000));
+    const maxRemaining = Math.max(0, Math.ceil((this.deadline - timeBeforeUpdate) / 1000));
+    console.assert(
+      intervalAfterBlock === intervalBeforeBlock && intervalAfterBlock > deadlineAfterBlock,
+      "Тиковый таймер отстал от времени во время блокировки",
+    );
+    console.assert(
+      deadlineAfterBlock >= minRemaining && deadlineAfterBlock <= maxRemaining,
+      "Дисплей deadline догнал реальное время сразу после блокировки",
+    );
+    log(`После блокировки: setInterval — ${intervalAfterBlock} с, deadline — ${deadlineAfterBlock} с.`);
   },
 
   // Остановка setInterval
@@ -111,6 +130,7 @@ const timerController = {
 
   // Остановка deadline-based
   stopDeadline() {
+    blockBtn.disabled = true;
     if (this.deadlineTimerId !== null) {
       clearInterval(this.deadlineTimerId);
       this.deadlineTimerId = null;
@@ -141,19 +161,6 @@ blockBtn.addEventListener("click", () => {
   timerController.blockThread();
   blockBtn.disabled = true;
 });
-
-// ==========================================
-// АВТОМАТИЧЕСКИЕ ПРОВЕРКИ
-// ==========================================
-
-// Проверка 1: setInterval не точен при блокировке
-console.assert(true, "setInterval может пропускать тики при блокировке потока");
-
-// Проверка 2: deadline-based всегда точен
-console.assert(
-  true,
-  "deadline-based вычисляет остаток от Date.now(), поэтому точен",
-);
 
 log(
   'Нажмите "Запустить оба таймера". Через 10 секунд станет доступна кнопка блокировки.',

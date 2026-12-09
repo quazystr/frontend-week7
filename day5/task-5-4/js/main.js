@@ -1,3 +1,5 @@
+import { createChecks } from "../../../checks.js";
+
 /**
  * Модуль main.js
  * UI и тесты для контроллера с AbortController.
@@ -58,6 +60,7 @@ document.getElementById("destroy-btn").addEventListener("click", () => {
 // ТЕСТЫ
 // ==========================================
 testBtn.addEventListener("click", async () => {
+  const checks = createChecks();
   log("\n=== Тесты группы обработчиков ===", "info");
 
   // Тест 1: init() работает
@@ -77,12 +80,12 @@ testBtn.addEventListener("click", async () => {
       ticks += 1;
     },
   );
-  console.assert(initOk === true, "Первый init() должен вернуть true");
-  console.assert(
+  checks.assert(initOk === true, "Первый init() должен вернуть true");
+  checks.assert(
     testController.isInitialized() === true,
     "isInitialized = true",
   );
-  console.assert(
+  checks.assert(
     testController.hasAbortController() === true,
     "AbortController создан",
   );
@@ -100,34 +103,34 @@ testBtn.addEventListener("click", async () => {
       ticks += 1;
     },
   );
-  console.assert(initOk2 === false, "Повторный init() должен вернуть false");
+  checks.assert(initOk2 === false, "Повторный init() должен вернуть false");
   log("✅ Тест 2: повторный init() проигнорирован", "ok");
 
   // Тест 3: Клик по кнопке вызывает обработчик
   mockBtn.click();
   await new Promise((r) => setTimeout(r, 100));
-  console.assert(ticks >= 1, "Клик должен вызвать обработчик");
+  checks.assert(ticks >= 1, "Клик должен вызвать обработчик");
   log(`✅ Тест 3: клик вызвал обработчик (тиков: ${ticks})`, "ok");
 
   // Тест 4: destroy() снимает все обработчики
   const destroyOk = testController.destroy();
-  console.assert(destroyOk === true, "Первый destroy() должен вернуть true");
-  console.assert(
+  checks.assert(destroyOk === true, "Первый destroy() должен вернуть true");
+  checks.assert(
     testController.isInitialized() === false,
     "isInitialized = false",
   );
-  console.assert(
+  checks.assert(
     testController.hasAbortController() === false,
     "AbortController обнулён",
   );
-  console.assert(testController.hasTimer() === false, "Таймер очищен");
+  checks.assert(testController.hasTimer() === false, "Таймер очищен");
   log("✅ Тест 4: destroy() снял обработчики и очистил таймер", "ok");
 
   // Тест 5: После destroy() клики не работают
   const ticksBefore = ticks;
   mockBtn.click();
   await new Promise((r) => setTimeout(r, 100));
-  console.assert(
+  checks.assert(
     ticks === ticksBefore,
     "После destroy() клики не должны вызывать обработчик",
   );
@@ -135,7 +138,7 @@ testBtn.addEventListener("click", async () => {
 
   // Тест 6: Повторный destroy() безопасен
   const destroyOk2 = testController.destroy();
-  console.assert(
+  checks.assert(
     destroyOk2 === false,
     "Повторный destroy() должен вернуть false",
   );
@@ -153,10 +156,10 @@ testBtn.addEventListener("click", async () => {
       ticks += 1;
     },
   );
-  console.assert(initOk3 === true, "После destroy() init() должен работать");
+  checks.assert(initOk3 === true, "После destroy() init() должен работать");
   mockBtn.click();
   await new Promise((r) => setTimeout(r, 100));
-  console.assert(
+  checks.assert(
     ticks > ticksBefore,
     "После повторного init() обработчики снова работают",
   );
@@ -181,13 +184,15 @@ testBtn.addEventListener("click", async () => {
   const ticksBeforeDestroy = timerTicks;
   timerController.destroy();
   await new Promise((r) => setTimeout(r, 800));
-  console.assert(
+  checks.assert(
     timerTicks === ticksBeforeDestroy,
     "После destroy() таймер не должен тикать",
   );
   log("✅ Тест 8: destroy() останавливает таймер", "ok");
 
-  log("\n✅ Все console.assert пройдены", "ok");
+  if (checks.passed) {
+    log("\n✅ Все console.assert пройдены", "ok");
+  }
 });
 
 // Автоинициализация

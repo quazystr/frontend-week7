@@ -1,3 +1,5 @@
+import { createChecks } from "../../../checks.js";
+
 /**
  * Модуль main.js
  * UI обратного отсчёта на 20 секунд, обработчик visibilitychange и тесты.
@@ -127,12 +129,13 @@ document.addEventListener("visibilitychange", () => {
 // ТЕСТЫ (console.assert)
 // ==========================================
 async function runTests() {
+  const checks = createChecks();
   // 1. У утилиты есть cancel()
-  console.assert(
+  checks.assert(
     typeof countdown.cancel === "function",
     "должен быть метод cancel()",
   );
-  console.assert(
+  checks.assert(
     typeof countdown.sync === "function",
     "должен быть метод sync()",
   );
@@ -151,7 +154,7 @@ async function runTests() {
   fast.start();
   await new Promise((resolve) => setTimeout(resolve, 300));
   const oneChainTicks = ticks;
-  console.assert(
+  checks.assert(
     oneChainTicks >= 4 && oneChainTicks <= 9,
     `ожидалась одна цепочка тиков, получено ${oneChainTicks}`,
   );
@@ -160,7 +163,7 @@ async function runTests() {
   // 3. cancel() останавливает ожидающий тик
   const ticksAfterCancel = ticks;
   await new Promise((resolve) => setTimeout(resolve, 200));
-  console.assert(
+  checks.assert(
     ticks === ticksAfterCancel,
     "после cancel() тики не продолжаются",
   );
@@ -181,7 +184,7 @@ async function runTests() {
   }
   precise.sync();
   const expected = 3000 - (Date.now() - blockStart);
-  console.assert(
+  checks.assert(
     Math.abs(lastValue - expected) < 150,
     `остаток должен считаться от deadline: ${lastValue} против ${expected}`,
   );
@@ -204,11 +207,11 @@ async function runTests() {
   const ticksAtReset = resetTicks;
   const valueAtReset = resetValue;
   await new Promise((resolve) => setTimeout(resolve, 300));
-  console.assert(
+  checks.assert(
     resetTicks === ticksAtReset,
     "после reset() нет поздних тиков",
   );
-  console.assert(
+  checks.assert(
     resetValue === valueAtReset && resetValue === 5000,
     "после reset() значение не меняется",
   );
@@ -221,13 +224,15 @@ async function runTests() {
   });
   paused.start();
   paused.pause();
-  console.assert(
+  checks.assert(
     paused.sync() === false,
     "sync() не должен запускать таймер после паузы",
   );
-  console.assert(paused.isRunning() === false, "пауза остаётся паузой");
+  checks.assert(paused.isRunning() === false, "пауза остаётся паузой");
 
-  log("✅ Все console.assert пройдены", "ok");
+  if (checks.passed) {
+    log("✅ Все console.assert пройдены", "ok");
+  }
 }
 
 countdown.reset();

@@ -1,3 +1,5 @@
+import { createChecks } from "../../../checks.js";
+
 /**
  * Модуль main.js
  * Демо и тесты для createAutoSaver.
@@ -58,6 +60,7 @@ document.getElementById("demo-btn").addEventListener("click", () => {
 document.getElementById("test-btn").addEventListener("click", async () => {
   clearLog();
   log("=== Тесты ===", "info");
+  const checks = createChecks();
 
   // Тест 1: Независимость экземпляров
   log("--- Тест 1: Независимость экземпляров ---");
@@ -72,11 +75,11 @@ document.getElementById("test-btn").addEventListener("click", async () => {
 
   await new Promise((r) => setTimeout(r, 200));
 
-  console.assert(
+  checks.assert(
     savesA.length === 1 && savesA[0] === "A2",
     "saverA: только A2",
   );
-  console.assert(
+  checks.assert(
     savesB.length === 1 && savesB[0] === "B1",
     "saverB: только B1",
   );
@@ -85,8 +88,8 @@ document.getElementById("test-btn").addEventListener("click", async () => {
   // Тест 2: Приватность переменных
   log("--- Тест 2: Приватность переменных ---");
   const saver = createAutoSaver(() => {}, 100);
-  console.assert(saver.timerId === undefined, "timerId приватный");
-  console.assert(saver.pendingValue === undefined, "pendingValue приватный");
+  checks.assert(saver.timerId === undefined, "timerId приватный");
+  checks.assert(saver.pendingValue === undefined, "pendingValue приватный");
   log("✅ timerId и pendingValue недоступны снаружи", "ok");
 
   // Тест 3: cancel() отменяет callback
@@ -98,7 +101,7 @@ document.getElementById("test-btn").addEventListener("click", async () => {
 
   await new Promise((r) => setTimeout(r, 200));
 
-  console.assert(
+  checks.assert(
     savesCancel.length === 0,
     "После cancel() ничего не сохраняется",
   );
@@ -111,7 +114,7 @@ document.getElementById("test-btn").addEventListener("click", async () => {
   saverFlush.schedule("flush-me");
   saverFlush.flush();
 
-  console.assert(
+  checks.assert(
     savesFlush.length === 1 && savesFlush[0] === "flush-me",
     "flush() сохранил сразу",
   );
@@ -119,7 +122,9 @@ document.getElementById("test-btn").addEventListener("click", async () => {
 
   // Тест 5: Повторный cancel() безопасен
   log("--- Тест 5: Повторный cancel() безопасен ---");
-  const saverSafe = createAutoSaver(() => {}, 100);
+  const savesSafe = [];
+  const saverSafe = createAutoSaver((value) => savesSafe.push(value), 100);
+  saverSafe.schedule("отменённое значение");
   saverSafe.cancel();
   saverSafe.cancel();
   saverSafe.cancel();
@@ -135,15 +140,16 @@ document.getElementById("test-btn").addEventListener("click", async () => {
 
   await new Promise((r) => setTimeout(r, 200));
 
-  console.assert(
+  checks.assert(savesSafe.length === 0, "После повторного cancel() запись не появилась");
+  checks.assert(
     savesAfter.length === 1 && savesAfter[0] === "second",
     "После cancel() schedule() работает",
   );
   log("✅ После cancel() можно снова schedule()", "ok");
 
-  log("=== Все console.assert прошли ===", "ok");
+  if (checks.passed) {
+    log("=== Все console.assert прошли ===", "ok");
+  }
 });
 
 document.getElementById("clear-btn").addEventListener("click", clearLog);
-
-console.assert(true, "Скрипт инициализирован");

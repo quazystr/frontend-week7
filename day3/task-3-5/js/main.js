@@ -1,3 +1,5 @@
+import { createChecks } from "../../../checks.js";
+
 /**
  * Модуль main.js
  * Контроллер с жизненным циклом: init(), destroy(), handleStart(), handleReset().
@@ -124,15 +126,17 @@ appController.init(btnStart, btnReset, counterEl);
 
 // Проверка 1: Повторный init() не добавляет обработчики второй раз
 appController.init(btnStart, btnReset, counterEl);
-console.assert(
+const checks = createChecks();
+
+checks.assert(
   appController.isInitialized === true,
   "Контроллер должен быть инициализирован",
 );
-console.assert(
+checks.assert(
   appController.boundHandleStart !== null,
   "boundHandleStart должен существовать",
 );
-console.assert(
+checks.assert(
   appController.boundHandleReset !== null,
   "boundHandleReset должен существовать",
 );
@@ -147,19 +151,19 @@ try {
   // Ошибка при обращении к this.count
   thisWasUndefined = true;
 }
-console.assert(thisWasUndefined, "Отдельный вызов метода теряет this");
+checks.assert(thisWasUndefined, "Отдельный вызов метода теряет this");
 
 // Проверка 3: destroy() работает
 appController.destroy();
-console.assert(
+checks.assert(
   appController.isInitialized === false,
   "После destroy() isInitialized = false",
 );
-console.assert(
+checks.assert(
   appController.boundHandleStart === null,
   "После destroy() boundHandleStart = null",
 );
-console.assert(
+checks.assert(
   appController.boundHandleReset === null,
   "После destroy() boundHandleReset = null",
 );
@@ -167,9 +171,11 @@ console.assert(
 // Проверка 4: После destroy() кнопки не меняют состояние
 appController.count = 10;
 btnStart.click(); // Клик не должен сработать, обработчик удалён
-console.assert(
+checks.assert(
   appController.count === 10,
   "После destroy() кнопки не должны менять состояние",
 );
 
-log("--- Все console.assert пройдены ---", "ok");
+if (checks.passed) {
+  log("--- Все console.assert пройдены ---", "ok");
+}

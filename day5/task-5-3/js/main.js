@@ -1,3 +1,5 @@
+import { createChecks } from "../../../checks.js";
+
 /**
  * Модуль main.js
  * UI секундомера и тест, воспроизводящий ошибку Reset → Start.
@@ -52,6 +54,7 @@ resetBtn.addEventListener("click", () => {
 // ТЕСТ: воспроизведение ошибки Reset → Start
 // ==========================================
 testBtn.addEventListener("click", async () => {
+  const checks = createChecks();
   log("\n=== Тест: защита от старых callback ===", "info");
 
   // Создаём отдельный таймер для теста
@@ -80,33 +83,33 @@ testBtn.addEventListener("click", async () => {
   testTimer.reset(onTick);
   const runId2 = testTimer.getRunId();
   log(`Шаг 2: Reset. runId = ${runId2} (был ${runId1})`);
-  console.assert(runId2 === runId1 + 1, "Reset должен инкрементировать runId");
-  console.assert(
-    tickCount === ticksAfterFirstStart,
-    "Reset не должен добавлять тики",
+  checks.assert(runId2 === runId1 + 1, "Reset должен инкрементировать runId");
+  checks.assert(
+    tickCount === ticksAfterFirstStart + 1,
+    "Reset один раз обновляет дисплей",
   );
-  console.assert(lastElapsed === 0, "Reset должен обнулить elapsed");
+  checks.assert(lastElapsed === 0, "Reset должен обнулить elapsed");
 
   // Шаг 3: Сразу Start (новый runId)
   testTimer.start(onTick);
   const runId3 = testTimer.getRunId();
   log(`Шаг 3: Start. runId = ${runId3}`);
-  console.assert(runId3 === runId2 + 1, "Start должен инкрементировать runId");
+  checks.assert(runId3 === runId2 + 1, "Start должен инкрементировать runId");
 
   // Ждём 300 мс — должно быть ~3 тика от НОВОГО запуска
   await new Promise((r) => setTimeout(r, 300));
-  const ticksAfterSecondStart = tickCount - ticksAfterFirstStart;
+  const ticksAfterSecondStart = tickCount - (ticksAfterFirstStart + 1);
   log(
     `После 300 мс: новых тиков = ${ticksAfterSecondStart}, elapsed = ${lastElapsed} мс`,
   );
 
   // КЛЮЧЕВАЯ ПРОВЕРКА: если бы старый callback сработал, он бы увеличил tickCount
   // или установил бы старое значение elapsed. Но благодаря runId — он вышел сразу.
-  console.assert(
+  checks.assert(
     ticksAfterSecondStart >= 2 && ticksAfterSecondStart <= 5,
     `Должно быть ~3 тика от нового запуска, получено ${ticksAfterSecondStart}`,
   );
-  console.assert(
+  checks.assert(
     lastElapsed > 0 && lastElapsed < 500,
     `elapsed должен быть от нового запуска, получено ${lastElapsed}`,
   );
@@ -114,10 +117,12 @@ testBtn.addEventListener("click", async () => {
   // Останавливаем тестовый таймер
   testTimer.reset();
 
-  log(
-    "✅ Все console.assert пройдены: старые callback не влияют на новое состояние",
-    "ok",
-  );
+  if (checks.passed) {
+    log(
+      "✅ Все console.assert пройдены: старые callback не влияют на новое состояние",
+      "ok",
+    );
+  }
 });
 
 // ==========================================
@@ -125,14 +130,15 @@ testBtn.addEventListener("click", async () => {
 // ==========================================
 
 // Проверка 1: runId инкрементируется при start и reset
+const checks = createChecks();
 const t1 = createTimer();
 const id0 = t1.getRunId();
 t1.start(() => {});
 const id1 = t1.getRunId();
 t1.reset();
 const id2 = t1.getRunId();
-console.assert(id1 === id0 + 1, "start() инкрементирует runId");
-console.assert(id2 === id1 + 1, "reset() инкрементирует runId");
+checks.assert(id1 === id0 + 1, "start() инкрементирует runId");
+checks.assert(id2 === id1 + 1, "reset() инкрементирует runId");
 
 // Проверка 2: pause() НЕ инкрементирует runId
 const t2 = createTimer();
@@ -140,12 +146,14 @@ t2.start(() => {});
 const idBeforePause = t2.getRunId();
 t2.pause();
 const idAfterPause = t2.getRunId();
-console.assert(
+checks.assert(
   idAfterPause === idBeforePause,
   "pause() не инкрементирует runId",
 );
 t2.reset();
 
-log(
-  'Все автоматические проверки пройдены. Нажмите "Тест" для демонстрации защиты.',
-);
+if (checks.passed) {
+  log(
+    'Все автоматические проверки пройдены. Нажмите "Тест" для демонстрации защиты.',
+  );
+}

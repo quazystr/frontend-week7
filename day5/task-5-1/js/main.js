@@ -1,3 +1,5 @@
+import { createChecks } from "../../../checks.js";
+
 /**
  * Модуль main.js
  * Каждый фрагмент — отдельная функция, логирует свой результат.
@@ -25,7 +27,7 @@ function header(num, title) {
 // ==========================================
 // ФРАГМЕНТ 1: Базовая классика
 // ==========================================
-function fragment1() {
+function fragment1(checks) {
   header(1, "Синхронный + setTimeout + Promise");
   const order = [];
   console.log("A");
@@ -33,6 +35,8 @@ function fragment1() {
   setTimeout(() => {
     console.log("B");
     order.push("B");
+    console.log("Факт:", order.join(", "));
+    checks.assert(order.join(",") === "A,D,C,B", "Фрагмент 1: A, D, C, B");
   }, 0);
   Promise.resolve().then(() => {
     console.log("C");
@@ -40,14 +44,12 @@ function fragment1() {
   });
   console.log("D");
   order.push("D");
-  console.log("Факт:", order.join(", "));
-  console.assert(order.join(",") === "A,D,C,B", "Фрагмент 1: A, D, C, B");
 }
 
 // ==========================================
 // ФРАГМЕНТ 2: Вложенные Promise.then
 // ==========================================
-function fragment2() {
+function fragment2(checks) {
   header(2, "Вложенные Promise.then");
   const order = [];
   Promise.resolve().then(() => {
@@ -55,17 +57,16 @@ function fragment2() {
     Promise.resolve().then(() => order.push("2"));
   });
   Promise.resolve().then(() => order.push("3"));
-  console.log("Факт:", order.join(", "));
   setTimeout(() => {
-    console.log("После микрозадач:", order.join(", "));
-    console.assert(order.join(",") === "1,3,2", "Фрагмент 2: 1, 3, 2");
+    console.log("Факт:", order.join(", "));
+    checks.assert(order.join(",") === "1,3,2", "Фрагмент 2: 1, 3, 2");
   }, 0);
 }
 
 // ==========================================
 // ФРАГМЕНТ 3: await внутри async
 // ==========================================
-async function fragment3() {
+async function fragment3(checks) {
   header(3, "await внутри async");
   const order = [];
   order.push("A");
@@ -78,13 +79,13 @@ async function fragment3() {
   order.push("D");
   await new Promise((r) => setTimeout(r, 0));
   console.log("Факт:", order.join(", "));
-  console.assert(order.join(",") === "A,B,D,C", "Фрагмент 3: A, B, D, C");
+  checks.assert(order.join(",") === "A,B,D,C", "Фрагмент 3: A, B, D, C");
 }
 
 // ==========================================
 // ФРАГМЕНТ 4: await с синхронным кодом после
 // ==========================================
-async function fragment4() {
+async function fragment4(checks) {
   header(4, "await с синхронным кодом после");
   const order = [];
   async function f() {
@@ -98,13 +99,13 @@ async function fragment4() {
   order.push("4");
   await new Promise((r) => setTimeout(r, 0));
   console.log("Факт:", order.join(", "));
-  console.assert(order.join(",") === "1,4,2,3", "Фрагмент 4: 1, 4, 2, 3");
+  checks.assert(order.join(",") === "1,4,2,3", "Фрагмент 4: 1, 4, 2, 3");
 }
 
 // ==========================================
 // ФРАГМЕНТ 5: Ошибка в Promise без catch
 // ==========================================
-function fragment5() {
+function fragment5(checks) {
   header(5, "Ошибка в Promise с catch");
   const order = [];
   order.push("A");
@@ -120,7 +121,7 @@ function fragment5() {
   order.push("E");
   setTimeout(() => {
     console.log("Факт:", order.join(", "));
-    console.assert(
+    checks.assert(
       order.join(",") === "A,E,B,C:oops,D",
       "Фрагмент 5: A, E, B, C:oops, D",
     );
@@ -130,7 +131,7 @@ function fragment5() {
 // ==========================================
 // ФРАГМЕНТ 6: try/catch снаружи setTimeout (не ловит)
 // ==========================================
-function fragment6() {
+function fragment6(checks) {
   header(6, "try/catch снаружи setTimeout");
   const order = [];
   order.push("A");
@@ -147,18 +148,18 @@ function fragment6() {
   }
   setTimeout(() => {
     console.log("Факт:", order.join(", "), "caught:", caught);
-    console.assert(
+    checks.assert(
       order.join(",") === "A,C,B",
       "Фрагмент 6: try/catch не ловит ошибку из setTimeout",
     );
-    console.assert(caught === false, "caught должен быть false");
+    checks.assert(caught === false, "caught должен быть false");
   }, 50);
 }
 
 // ==========================================
 // ФРАГМЕНТ 7: try/catch внутри setTimeout (ловит)
 // ==========================================
-function fragment7() {
+function fragment7(checks) {
   header(7, "try/catch внутри setTimeout");
   const order = [];
   order.push("A");
@@ -174,7 +175,7 @@ function fragment7() {
   order.push("E");
   setTimeout(() => {
     console.log("Факт:", order.join(", "));
-    console.assert(
+    checks.assert(
       order.join(",") === "A,E,B,C:inside,D",
       "Фрагмент 7: try/catch внутри ловит",
     );
@@ -184,7 +185,7 @@ function fragment7() {
 // ==========================================
 // ФРАГМЕНТ 8: queueMicrotask + setTimeout + Promise
 // ==========================================
-function fragment8() {
+function fragment8(checks) {
   header(8, "queueMicrotask + setTimeout + Promise");
   const order = [];
   order.push("A");
@@ -195,7 +196,7 @@ function fragment8() {
   order.push("F");
   setTimeout(() => {
     console.log("Факт:", order.join(", "));
-    console.assert(
+    checks.assert(
       order.join(",") === "A,F,B,D,E,C",
       "Фрагмент 8: A, F, B, D, E, C",
     );
@@ -205,7 +206,7 @@ function fragment8() {
 // ==========================================
 // ФРАГМЕНТ 9: Nested await (await внутри await)
 // ==========================================
-async function fragment9() {
+async function fragment9(checks) {
   header(9, "Nested await");
   const order = [];
   async function inner() {
@@ -223,7 +224,7 @@ async function fragment9() {
   order.push("5");
   await new Promise((r) => setTimeout(r, 0));
   console.log("Факт:", order.join(", "));
-  console.assert(
+  checks.assert(
     order.join(",") === "3,1,5,2,4:inner-result",
     "Фрагмент 9: 3, 1, 5, 2, 4:inner-result",
   );
@@ -232,7 +233,7 @@ async function fragment9() {
 // ==========================================
 // ФРАГМЕНТ 10: Микс — await + setTimeout + ошибка
 // ==========================================
-async function fragment10() {
+async function fragment10(checks) {
   header(10, "Микс: await + setTimeout + ошибка");
   const order = [];
   order.push("A");
@@ -249,9 +250,9 @@ async function fragment10() {
   order.push("F");
   await new Promise((r) => setTimeout(r, 0));
   console.log("Факт:", order.join(", "));
-  console.assert(
-    order.join(",") === "A,F,D:fail,B,C,E",
-    "Фрагмент 10: A, F, D:fail, B, C, E",
+  checks.assert(
+    order.join(",") === "A,D:fail,F,E,B,C",
+    "Фрагмент 10: A, D:fail, F, E, B, C",
   );
 }
 
@@ -259,25 +260,29 @@ async function fragment10() {
 // ЗАПУСК ВСЕХ ФРАГМЕНТОВ
 // ==========================================
 async function runAll() {
+  const checks = createChecks(11);
   logEl.textContent = "";
   log("Запуск всех 10 фрагментов...", "info");
 
-  fragment1();
-  fragment2();
-  await fragment3();
-  await fragment4();
-  fragment5();
-  fragment6();
-  fragment7();
-  fragment8();
-  await fragment9();
-  await fragment10();
+  fragment1(checks);
+  fragment2(checks);
+  await fragment3(checks);
+  await fragment4(checks);
+  fragment5(checks);
+  fragment6(checks);
+  fragment7(checks);
+  fragment8(checks);
+  await fragment9(checks);
+  await fragment10(checks);
 
   // Ждём, чтобы все setTimeout успели выполниться
   await new Promise((r) => setTimeout(r, 100));
 
-  log("\n=== Все фрагменты выполнены ===", "ok");
-  log("Проверьте консоль: все console.assert должны пройти.", "info");
+  if (checks.passed) {
+    log("\nВсе проверки десяти фрагментов пройдены.", "ok");
+  } else {
+    log("\nЕсть ошибки в проверках. Подробности в консоли.", "error");
+  }
 }
 
 document.getElementById("run-btn").addEventListener("click", runAll);

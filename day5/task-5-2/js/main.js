@@ -1,3 +1,5 @@
+import { createChecks } from "../../../checks.js";
+
 /**
  * Модуль main.js
  * Измерение тяжёлой синхронной функции через performance.now()
@@ -108,6 +110,7 @@ function measureWithMarks() {
 // ЗАПУСК
 // ==========================================
 function runMeasurements() {
+  const checks = createChecks();
   logEl.textContent = "";
   log("Запуск измерений...", "info");
 
@@ -123,24 +126,26 @@ function runMeasurements() {
   );
 
   // Проверки
-  console.assert(
+  checks.assert(
     nowResults.length === 3,
     "Должно быть 3 измерения через now()",
   );
-  console.assert(
+  checks.assert(
     markResults.length === 3,
     "Должно быть 3 измерения через mark/measure",
   );
-  console.assert(
+  checks.assert(
     nowResults.every((v) => v > 0),
     "Все измерения должны быть > 0",
   );
-  console.assert(
+  checks.assert(
     markResults.every((v) => v > 0),
     "Все измерения должны быть > 0",
   );
 
-  log("\n✅ Все console.assert пройдены", "ok");
+  if (checks.passed) {
+    log("\n✅ Все console.assert пройдены", "ok");
+  }
 }
 
 document.getElementById("run-btn").addEventListener("click", runMeasurements);

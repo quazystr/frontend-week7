@@ -24,7 +24,7 @@ export function createTimer() {
     return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}.${tenths}`;
   }
 
-  function tick(myRunId) {
+  function tick(myRunId, onTick) {
     // КЛЮЧЕВАЯ ЗАЩИТА: если runId устарел — выходим, не трогаем ничего
     if (myRunId !== currentRunId) {
       return;
@@ -37,9 +37,9 @@ export function createTimer() {
 
     const now = Date.now();
     elapsed = now - startTime;
-
     // Планируем следующий тик, передавая ТОТ ЖЕ runId
-    timerId = setTimeout(() => tick(myRunId), 100);
+    timerId = setTimeout(() => tick(myRunId, onTick), 100);
+    if (onTick) onTick(elapsed);
   }
 
   function start(onTick) {
@@ -51,9 +51,8 @@ export function createTimer() {
 
     running = true;
     startTime = Date.now() - elapsed; // учитываем уже накопленное время
-    tick(myRunId); // первый тик сразу
+    tick(myRunId, onTick); // первый тик сразу
 
-    if (onTick) onTick(elapsed);
     return true;
   }
 

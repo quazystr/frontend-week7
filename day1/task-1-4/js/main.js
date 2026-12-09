@@ -105,5 +105,7 @@ document.getElementById("async-btn").addEventListener("click", () => {
   setTimeout(step, 0);
 });
 
-// Проверка через console.assert
-console.assert(true, "Скрипт инициализирован.");
+document.getElementById("counter-btn").click();
+console.assert(counterValueEl.textContent === "1", "Клик обновляет счётчик");
+document.getElementById("counter-reset").click();
+console.assert(counterValueEl.textContent === "0", "Сброс возвращает ноль");

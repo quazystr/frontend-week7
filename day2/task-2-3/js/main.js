@@ -1,3 +1,5 @@
+import { createChecks } from "../../../checks.js";
+
 /**
  * Модуль main.js
  * Демо и проверки границ для createAttemptLimiter.
@@ -53,6 +55,7 @@ document.getElementById("demo-btn").addEventListener("click", () => {
 document.getElementById("bounds-btn").addEventListener("click", () => {
   clearLog();
   log("=== Проверка границ ===", "info");
+  const checks = createChecks();
 
   // 1. limit = 0
   log("--- limit = 0 ---");
@@ -61,7 +64,7 @@ document.getElementById("bounds-btn").addEventListener("click", () => {
   log(`canTry(): ${zero.canTry()}`);
   zero.recordFailure(); // не должно уйти в минус
   log(`После recordFailure(). getRemaining(): ${zero.getRemaining()}`);
-  console.assert(zero.getRemaining() === 0, "limit=0: не уходит в минус");
+  checks.assert(zero.getRemaining() === 0, "limit=0: не уходит в минус");
 
   // 2. limit = 1
   log("--- limit = 1 ---");
@@ -73,16 +76,19 @@ document.getElementById("bounds-btn").addEventListener("click", () => {
   log(`canTry(): ${one.canTry()}`);
   one.recordFailure(); // лишняя попытка
   log(`После 2-го recordFailure(). getRemaining(): ${one.getRemaining()}`);
-  console.assert(one.getRemaining() === 0, "limit=1: не уходит в минус");
+  checks.assert(one.getRemaining() === 0, "limit=1: не уходит в минус");
 
   // 3. limit < 0 — должно бросить ошибку
   log("--- limit = -5 (ожидаем ошибку) ---");
+  let rejectedNegativeLimit = false;
   try {
     createAttemptLimiter(-5);
     log("ОШИБКА: конструктор не бросил исключение!", "error");
   } catch (error) {
+    rejectedNegativeLimit = true;
     log(`Поймали ошибку: ${error.message}`, "ok");
   }
+  checks.assert(rejectedNegativeLimit, "Отрицательный лимит отклоняется");
 
   // 4. Вызовы после исчерпания
   log("--- Вызовы после исчерпания (limit = 2) ---");
@@ -96,24 +102,23 @@ document.getElementById("bounds-btn").addEventListener("click", () => {
   two.recordFailure();
   two.recordFailure();
   log(`После ещё 3 recordFailure(). getRemaining(): ${two.getRemaining()}`);
-  console.assert(
+  checks.assert(
     two.getRemaining() === 0,
     "Не уходит в минус после исчерпания",
   );
-  console.assert(two.canTry() === false, "canTry() = false после исчерпания");
+  checks.assert(two.canTry() === false, "canTry() = false после исчерпания");
 
   // 5. Приватность состояния
   log("--- Приватность состояния ---");
   const priv = createAttemptLimiter(10);
   log(`priv.remaining: ${priv.remaining}`);
-  console.assert(priv.remaining === undefined, "remaining приватный");
+  checks.assert(priv.remaining === undefined, "remaining приватный");
   log("Прямого доступа к remaining нет (undefined)");
 
-  log("=== Все console.assert прошли ===", "ok");
+  if (checks.passed) {
+    log("=== Все console.assert прошли ===", "ok");
+  }
 });
 
 // Очистка
 document.getElementById("clear-btn").addEventListener("click", clearLog);
-
-// Проверки при загрузке
-console.assert(true, "Скрипт инициализирован");

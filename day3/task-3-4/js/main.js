@@ -1,3 +1,5 @@
+import { createChecks } from "../../../checks.js";
+
 /**
  * Модуль main.js
  * Три способа передать callback в setTimeout + демонстрация проблемы стрелочного метода.
@@ -22,11 +24,10 @@ const timerController = {
 
   // Вариант 1: обычный callback — this теряется
   startWithCallback() {
-    log(`[startWithCallback] Запуск. this.name = "${this?.name}"`, "info");
+    log(`[startWithCallback] Запуск. this.name = "${this.name}"`, "info");
     setTimeout(function () {
-      // В модуле this === undefined
-      const currentName = this?.name ?? "undefined";
-      log(`[callback] Через 100 мс: this.name = "${currentName}"`, "error");
+      log(`[callback] this === window: ${this === window}`);
+      console.assert(this === window, "Обычный callback таймера в браузере получает window");
     }, this.delay);
   },
 
@@ -37,6 +38,7 @@ const timerController = {
       function () {
         const currentName = this?.name ?? "undefined";
         log(`[bind] Через 100 мс: this.name = "${currentName}"`, "ok");
+        console.assert(this === timerController, "bind сохраняет this контроллера");
       }.bind(this),
       this.delay,
     );
@@ -49,6 +51,7 @@ const timerController = {
       // Стрелка не создаёт свой this — берёт из внешнего метода
       const currentName = this?.name ?? "undefined";
       log(`[arrow] Через 100 мс: this.name = "${currentName}"`, "ok");
+      console.assert(this === timerController, "Стрелка использует this внешнего метода");
     }, this.delay);
   },
 };
@@ -60,8 +63,7 @@ const arrowMethodObj = {
   name: "ArrowMethodObj",
   // Стрелочный метод — у него нет своего this
   printName: () => {
-    const currentName = this?.name ?? "undefined";
-    log(`[arrow method] this.name = "${currentName}"`, "error");
+    log(`[arrow method] this === undefined: ${this === undefined}`);
   },
 };
 
@@ -92,6 +94,8 @@ document.getElementById("btn-arrow-method").addEventListener("click", () => {
 // АВТОМАТИЧЕСКИЕ ПРОВЕРКИ
 // ==========================================
 
+const checks = createChecks();
+
 // Проверка 1: стрелочный метод теряет this (в модуле this === undefined)
 let arrowMethodLostThis = false;
 const testObj = {
@@ -101,7 +105,7 @@ const testObj = {
   },
 };
 testObj.arrowFn();
-console.assert(arrowMethodLostThis, "Стрелочный метод объекта теряет this");
+checks.assert(arrowMethodLostThis, "Стрелочный метод объекта теряет this");
 
 // Проверка 2: обычный метод получает this при вызове как obj.method()
 let regularMethodGotThis = false;
@@ -112,9 +116,9 @@ const testObj2 = {
   },
 };
 testObj2.regularFn();
-console.assert(
+checks.assert(
   regularMethodGotThis,
   "Обычный метод получает this при вызове через точку",
 );
 
-log("--- Все console.assert пройдены ---", "ok");
+if (checks.passed) log("Проверки обычного и стрелочного методов пройдены.", "ok");

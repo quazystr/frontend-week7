@@ -1,3 +1,5 @@
+import { createChecks } from "../../../checks.js";
+
 /**
  * Модуль main.js
  * Демо throttle: серия из 20 быстрых кликов.
@@ -84,8 +86,10 @@ cancelBtn.addEventListener("click", () => {
 // АВТОМАТИЧЕСКИЕ ПРОВЕРКИ
 // ==========================================
 
+const checks = createChecks();
+
 // Проверка 1: cancel() существует
-console.assert(
+checks.assert(
   typeof throttledUpdate.cancel === "function",
   "throttled должна иметь метод cancel()",
 );
@@ -96,7 +100,7 @@ const testLeading = createThrottle(() => {
   leadingCalled = true;
 }, 500);
 testLeading();
-console.assert(
+checks.assert(
   leadingCalled === true,
   "Первый вызов должен быть немедленным (leading)",
 );
@@ -113,11 +117,13 @@ testTrailing(3); // в интервале → отложен, аргументы
 testTrailing(4); // в интервале → отложен, аргументы обновлены
 
 setTimeout(() => {
-  console.assert(
+  checks.assert(
     trailingResult === 4,
     "Trailing должен вызвать с последним аргументом (4)",
   );
-  log("✅ Все console.assert пройдены", "ok");
+  if (checks.passed) {
+    log("✅ Все console.assert пройдены", "ok");
+  }
 }, 200);
 
 // Проверка 4: this передаётся корректно
@@ -125,13 +131,13 @@ const obj = {
   name: "TestObj",
   value: 0,
   update(v) {
-    console.assert(this === obj, "this должен быть obj");
+    checks.assert(this === obj, "this должен быть obj");
     this.value = v;
   },
 };
 const throttledMethod = createThrottle(obj.update, 100);
 throttledMethod.call(obj, 42);
-console.assert(obj.value === 42, "this должен передаться корректно");
+checks.assert(obj.value === 42, "this должен передаться корректно");
 
 log("Нажимайте кнопки, чтобы увидеть throttle в действии.");
 log(

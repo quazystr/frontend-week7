@@ -1,3 +1,5 @@
+import { createChecks } from "../../../checks.js";
+
 /**
  * Модуль main.js
  * Секундомер с защитой от дублирования таймеров.
@@ -129,24 +131,28 @@ const testStopwatch = {
   },
 };
 
+const checks = createChecks();
+
 testStopwatch.start();
 testStopwatch.start(); // Повторный вызов
 testStopwatch.start(); // Ещё раз
 
 setTimeout(() => {
-  console.assert(
+  checks.assert(
     tickCount >= 3 && tickCount <= 5,
     "Должно быть ~3-5 тиков за 150 мс, а не 9-15 (три таймера)",
   );
   testStopwatch.reset();
+  const ticksAfterReset = tickCount;
 
   setTimeout(() => {
-    const ticksAfterReset = tickCount;
-    console.assert(
+    checks.assert(
       tickCount === ticksAfterReset,
       "После reset() таймер не должен тикать",
     );
-    log("✅ Все console.assert пройдены", "ok");
+    if (checks.passed) {
+      log("✅ Все console.assert пройдены", "ok");
+    }
   }, 100);
 }, 150);
 

@@ -1,3 +1,5 @@
+import { createChecks } from "../../../checks.js";
+
 /**
  * Модуль main.js
  * Демо debounce на поле поиска.
@@ -54,8 +56,10 @@ cancelBtn.addEventListener("click", () => {
 // АВТОМАТИЧЕСКИЕ ПРОВЕРКИ
 // ==========================================
 
+const checks = createChecks();
+
 // Проверка 1: cancel() существует
-console.assert(
+checks.assert(
   typeof debouncedSearch.cancel === "function",
   "debounced должна иметь метод cancel()",
 );
@@ -64,8 +68,8 @@ console.assert(
 const testObj = {
   name: "TestObject",
   logName(query) {
-    console.assert(this === testObj, "this должен быть testObj");
-    console.assert(query === "test", 'аргумент должен быть "test"');
+    checks.assert(this === testObj, "this должен быть testObj");
+    checks.assert(query === "test", 'аргумент должен быть "test"');
   },
 };
 
@@ -83,11 +87,13 @@ counter();
 counter();
 
 setTimeout(() => {
-  console.assert(
+  checks.assert(
     callCount === 1,
     "Три вызова подряд должны дать один результат",
   );
-  log("✅ Все console.assert пройдены", "ok");
+  if (checks.passed) {
+    log("✅ Все console.assert пройдены", "ok");
+  }
 }, 200);
 
 log(

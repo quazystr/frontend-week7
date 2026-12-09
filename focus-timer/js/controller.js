@@ -1,14 +1,14 @@
 import { createTimer } from "./timer.js";
 
 export function createController(options) {
-  const { elements, settings, tasks, history, announcer } = options;
+  const { elements, settings, tasks, history, announcer, onSettingsReset } = options;
 
   let isInitialized = false;
   let status = "idle";
   let mode = "focus";
   let abortController = null;
   let timer = null;
-  let sessionStartMs = 0;
+  let sessionDurationMs = 0;
 
   function setStatus(newStatus) {
     const oldStatus = status;
@@ -35,15 +35,19 @@ export function createController(options) {
   function updateUI() {
     if (!isInitialized) return;
 
-    const { displayEl, statusEl, startBtn, pauseBtn, resetBtn, timeEl } =
-      elements;
+    const { statusEl, startBtn, pauseBtn, modeEl, modeBtn } = elements;
 
     if (statusEl) statusEl.textContent = status;
     if (startBtn) {
       startBtn.disabled = status === "running" || status === "done";
     }
     if (pauseBtn) pauseBtn.disabled = status !== "running";
-    if (resetBtn) resetBtn.disabled = status === "idle";
+
+    const isFocus = mode === "focus";
+    if (modeEl) modeEl.textContent = isFocus ? "Фокус" : "Перерыв";
+    if (modeBtn) {
+      modeBtn.textContent = isFocus ? "Перейти к перерыву" : "Вернуться к фокусу";
+    }
   }
 
   function getCurrentDurationMs() {
@@ -69,15 +73,14 @@ export function createController(options) {
   }
 
   function handleFinish() {
-    if (!isInitialized) return;
+    if (!isInitialized || status !== "running") return;
 
     if (mode === "focus") {
-      const actualDurationMs = getCurrentDurationMs();
       history.add({
         id: undefined,
         taskId: tasks.getSelectedId(),
         finishedAt: Date.now(),
-        durationMs: actualDurationMs,
+        durationMs: sessionDurationMs,
       });
     }
 
@@ -95,14 +98,14 @@ export function createController(options) {
     if (status === "running" || status === "done") return;
 
     if (!timer) {
+      sessionDurationMs = getCurrentDurationMs();
       timer = createTimer({
-        durationMs: getCurrentDurationMs(),
+        durationMs: sessionDurationMs,
         onTick: handleTick,
         onFinish: handleFinish,
       });
     }
 
-    sessionStartMs = Date.now();
     setStatus("running");
     timer.start();
   }
@@ -113,25 +116,24 @@ export function createController(options) {
     if (timer) timer.pause();
   }
 
-  function onHandleReset() {
+  function resetTimer() {
     if (timer) {
       timer.destroy();
       timer = null;
     }
     setStatus("idle");
+    handleTick(getCurrentDurationMs());
+  }
 
-    const { displayEl, timeEl } = elements;
-    if (displayEl) {
-      displayEl.textContent = formatTime(getCurrentDurationMs());
-    }
-    if (timeEl) {
-      const durationMs = getCurrentDurationMs();
-      const totalSeconds = Math.floor(durationMs / 1000);
-      const minutes = Math.floor(totalSeconds / 60);
-      const seconds = totalSeconds % 60;
-      timeEl.setAttribute("datetime", `PT${minutes}M${seconds}S`);
-      timeEl.textContent = `${minutes} минут ${seconds} секунд`;
-    }
+  function onHandleReset() {
+    settings.reset();
+    if (onSettingsReset) onSettingsReset();
+    resetTimer();
+  }
+
+  function handleModeSwitch() {
+    mode = mode === "focus" ? "break" : "focus";
+    resetTimer();
   }
 
   const handleStart = onHandleStart;
@@ -148,6 +150,9 @@ export function createController(options) {
       elements.startBtn.addEventListener("click", handleStart, { signal });
       elements.pauseBtn.addEventListener("click", handlePause, { signal });
       elements.resetBtn.addEventListener("click", handleReset, { signal });
+      if (elements.modeBtn) {
+        elements.modeBtn.addEventListener("click", handleModeSwitch, { signal });
+      }
 
       isInitialized = true;
 

@@ -1,3 +1,5 @@
+import { createChecks } from "../../../checks.js";
+
 /**
  * Модуль tests.js
  * Контрольные тесты всех утилит недели 7.
@@ -42,6 +44,7 @@ function formatTime(ms) {
 // ЗАПУСК ТЕСТОВ
 // ==========================================
 async function runTests() {
+  const checks = createChecks();
   logEl.textContent = "";
   performance.mark("tests-start");
 
@@ -65,17 +68,17 @@ async function runTests() {
   counterA.increment();
   counterB.increment();
 
-  console.assert(counterA.getValue() === 2, "counterA: 0 + 1 + 1 = 2");
-  console.assert(counterB.getValue() === 105, "counterB: 100 + 5 = 105");
+  checks.assert(counterA.getValue() === 2, "counterA: 0 + 1 + 1 = 2");
+  checks.assert(counterB.getValue() === 105, "counterB: 100 + 5 = 105");
 
   counterA.reset();
   counterB.reset();
 
-  console.assert(
+  checks.assert(
     counterA.getValue() === 0,
     "counterA reset возвращает к start=0",
   );
-  console.assert(
+  checks.assert(
     counterB.getValue() === 100,
     "counterB reset возвращает к start=100",
   );
@@ -105,8 +108,8 @@ async function runTests() {
   const r2 = onceFn(100);
   const r3 = onceFn(999);
 
-  console.assert(callCount === 1, "fn вызвана ровно один раз");
-  console.assert(
+  checks.assert(callCount === 1, "fn вызвана ровно один раз");
+  checks.assert(
     r1 === 10 && r2 === 10 && r3 === 10,
     "все вызовы вернули результат первого",
   );
@@ -132,7 +135,7 @@ async function runTests() {
 
   await new Promise((r) => setTimeout(r, 100));
 
-  console.assert(debounceCalls === 0, "после cancel() callback не выполнился");
+  checks.assert(debounceCalls === 0, "после cancel() callback не выполнился");
 
   performance.mark("group-debounce-end");
   performance.measure(
@@ -161,18 +164,18 @@ async function runTests() {
 
   timer.reset();
   const runId2 = timer.getRunId();
-  console.assert(runId2 === runId1 + 1, "reset инкрементирует runId");
+  checks.assert(runId2 === runId1 + 1, "reset инкрементирует runId");
 
   timer.start(() => {
     timerTicks += 1;
   });
   const runId3 = timer.getRunId();
-  console.assert(runId3 === runId2 + 1, "start инкрементирует runId");
+  checks.assert(runId3 === runId2 + 1, "start инкрементирует runId");
 
   await new Promise((r) => setTimeout(r, 250));
 
   // Если бы старый callback сработал, ticks были бы больше
-  console.assert(
+  checks.assert(
     timerTicks <= ticksAfterFirst + 5,
     "старый запуск не добавил лишних тиков к новому",
   );
@@ -190,10 +193,10 @@ async function runTests() {
   performance.mark("group-format-start");
   log("\n[5] форматирование времени: padStart и логика", "info");
 
-  console.assert(formatTime(0) === "00:00.0", "0 мс → 00:00.0");
-  console.assert(formatTime(500) === "00:00.5", "500 мс → 00:00.5");
-  console.assert(formatTime(65432) === "01:05.4", "65432 мс → 01:05.4");
-  console.assert(formatTime(3661000) === "61:01.0", "3661000 мс → 61:01.0");
+  checks.assert(formatTime(0) === "00:00.0", "0 мс → 00:00.0");
+  checks.assert(formatTime(500) === "00:00.5", "500 мс → 00:00.5");
+  checks.assert(formatTime(65432) === "01:05.4", "65432 мс → 01:05.4");
+  checks.assert(formatTime(3661000) === "61:01.0", "3661000 мс → 61:01.0");
 
   performance.mark("group-format-end");
   performance.measure("group-format", "group-format-start", "group-format-end");
@@ -223,11 +226,11 @@ async function runTests() {
     },
   );
 
-  console.assert(
+  checks.assert(
     ctrl.isInitialized() === true,
     "init() установил isInitialized=true",
   );
-  console.assert(ctrl.hasAbortController() === true, "AbortController создан");
+  checks.assert(ctrl.hasAbortController() === true, "AbortController создан");
 
   mockBtn.click(); // запуск tick()
   await new Promise((r) => setTimeout(r, 300));
@@ -235,25 +238,25 @@ async function runTests() {
 
   ctrl.destroy();
 
-  console.assert(
+  checks.assert(
     ctrl.isInitialized() === false,
     "destroy() сбросил isInitialized",
   );
-  console.assert(
+  checks.assert(
     ctrl.hasAbortController() === false,
     "AbortController обнулён",
   );
-  console.assert(ctrl.hasTimer() === false, "таймер очищен");
+  checks.assert(ctrl.hasTimer() === false, "таймер очищен");
 
   await new Promise((r) => setTimeout(r, 800));
-  console.assert(
+  checks.assert(
     ctrlTicks === ticksBeforeDestroy,
     "после destroy() таймер не тикает",
   );
 
   mockBtn.click();
   await new Promise((r) => setTimeout(r, 100));
-  console.assert(
+  checks.assert(
     ctrlTicks === ticksBeforeDestroy,
     "после destroy() обработчики не работают",
   );
@@ -277,12 +280,14 @@ async function runTests() {
     log(`  ${m.name}: ${m.duration.toFixed(3)} мс`);
   }
 
-  console.assert(
+  checks.assert(
     allMeasures.length >= 7,
     "должно быть минимум 7 именованных измерений",
   );
 
-  log("\n✅ Все контрольные тесты пройдены", "ok");
+  if (checks.passed) {
+    log("\n✅ Все контрольные тесты пройдены", "ok");
+  }
   log("Всего console.assert: 20 (минимум 12 по ТЗ)", "info");
 }
 

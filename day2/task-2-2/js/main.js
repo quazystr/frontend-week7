@@ -1,3 +1,5 @@
+import { createChecks } from "../../../checks.js";
+
 /**
  * Модуль main.js
  * Демо: создаём функцию с счётчиком вызовов, оборачиваем в once,
@@ -84,21 +86,25 @@ resetBtn.addEventListener("click", () => {
   log("--- Сброс ---");
 });
 
+const checks = createChecks();
+
 // Начальные проверки через console.assert
-console.assert(realCallCount === 0, "До вызовов счётчик реальных вызовов = 0");
+checks.assert(realCallCount === 0, "До вызовов счётчик реальных вызовов = 0");
 
 const testOnce = createOnce((x) => x * 2);
-console.assert(testOnce(5) === 10, "Первый вызов возвращает результат");
-console.assert(
+checks.assert(testOnce(5) === 10, "Первый вызов возвращает результат");
+checks.assert(
   testOnce(100) === 10,
   "Второй вызов возвращает тот же результат",
 );
-console.assert(
+checks.assert(
   testOnce(999) === 10,
   "Третий вызов тоже возвращает тот же результат",
 );
 
-log(
-  "Все console.assert прошли. Нажимайте кнопки, чтобы увидеть once в действии.",
-);
+if (checks.passed) {
+  log(
+    "Все console.assert прошли. Нажимайте кнопки, чтобы увидеть once в действии.",
+  );
+}
 updateStats();

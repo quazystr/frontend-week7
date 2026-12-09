@@ -18,6 +18,9 @@ document.getElementById("run-btn").addEventListener("click", () => {
 
 async function runScenario() {
   log("--- Запуск сценария ---", "info");
+  let promiseError;
+  let outerTimeoutError;
+  let innerTimeoutError;
 
   // ==========================================
   // 1. ОШИБКА В МИКРОЗАДАЧЕ (Promise.then)
@@ -31,6 +34,7 @@ async function runScenario() {
       throw new Error("Ошибка в микрозадаче");
     })
     .catch((error) => {
+      promiseError = error.message;
       // Сюда попадёт ошибка из .then выше
       log(`3. Поймали в .catch(): ${error.message}`, "ok");
     });
@@ -49,6 +53,7 @@ async function runScenario() {
     }, 0);
     log("5. Внешний try/catch: setTimeout запланирован, идём дальше");
   } catch (error) {
+    outerTimeoutError = error;
     // СЮДА МЫ НИКОГДА НЕ ПОПАДЁМ!
     log(`ЭТО НЕ ДОЛЖНО ВЫВЕСТИСЬ: ${error.message}`, "error");
   }
@@ -62,8 +67,12 @@ async function runScenario() {
       log("7. Второй setTimeout — внутри callback будет ошибка");
       throw new Error("Вторая ошибка в макрозадаче");
     } catch (error) {
+      innerTimeoutError = error.message;
       log(`8. Поймали внутри callback: ${error.message}`, "ok");
     }
+    console.assert(promiseError === "Ошибка в микрозадаче", "Ошибка Promise обработана в .catch()");
+    console.assert(outerTimeoutError === undefined, "Внешний try/catch не поймал ошибку таймера");
+    console.assert(innerTimeoutError === "Вторая ошибка в макрозадаче", "Ошибка таймера обработана внутри callback");
   }, 0);
 
   // ==========================================
@@ -88,6 +97,3 @@ async function runScenario() {
 
   log("--- Синхронная часть завершена ---", "info");
 }
-
-// Проверка через console.assert
-console.assert(true, "Скрипт инициализирован.");

@@ -11,12 +11,12 @@ const factoryContainer = document.getElementById("factory-buttons");
 // ВАРИАНТ 1: var (сломанный)
 // ==========================================
 // var имеет функциональную область видимости, поэтому переменная i одна на весь цикл.
-// К моменту клика цикл уже завершился, и i === 5 для всех кнопок.
+// К моменту клика цикл уже завершился, и i === 6 для всех кнопок.
 for (var i = 1; i <= 5; i++) {
   const btn = document.createElement("button");
   btn.textContent = `Кнопка ${i} (var)`;
   btn.addEventListener("click", () => {
-    alert(`Вы нажали кнопку ${i} (var) — но i всегда равно 5!`);
+    alert(`Вы нажали кнопку (var) — после цикла i равно ${i}!`);
   });
   varContainer.appendChild(btn);
 }
@@ -56,6 +56,6 @@ for (let i = 1; i <= 5; i++) {
 
 // Проверка через console.assert
 console.assert(
-  true,
-  "Скрипт инициализирован. Все три варианта кнопок созданы.",
+  [varContainer, letContainer, factoryContainer].every((container) => container.children.length === 5),
+  "В каждой из трёх групп создано пять кнопок",
 );
